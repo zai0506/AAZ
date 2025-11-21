@@ -10,8 +10,8 @@ import RegisterView from '../views/RegisterView.vue'
 
 const routes = [
   { path: '/home', component: HomeView },
-  { path: '/', component: HomeView },/*這個之後要改回登入頁 */
-  { path: '/login', component: HomeView },
+  { path: '/', redirect: '/login' },
+  { path: '/login', component: LoginView },
   { path: '/register', component: RegisterView },
   {
     path: '/group/:id',

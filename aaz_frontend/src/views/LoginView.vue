@@ -11,7 +11,13 @@
           <label for="password">密碼</label>
           <input type="password" id="password" v-model="password" required>
         </div>
-        <button type="submit" class="btn-submit">登入</button>
+        <div v-if="message" class="alert alert-danger" role="alert">
+          {{ message }}
+        </div>
+        <button type="submit" class="btn-submit" :disabled="loading">
+          <span v-if="loading" class="spinner-border spinner-border-sm"></span>
+          <span>登入</span>
+        </button>
       </form>
       <div class="switch-auth">
         <p>還沒有帳號？ <router-link to="/register">註冊</router-link></p>
@@ -20,23 +26,33 @@
   </div>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      email: '',
-      password: ''
-    };
-  },
-  methods: {
-    handleLogin() {
-      // 登入邏輯
-      console.log('Email:', this.email, 'Password:', this.password);
-      // 登入成功後導向首頁
-      this.$router.push('/home');
-    }
+<script setup>
+import { ref } from 'vue';
+import { useAuthStore } from '@/stores/auth';
+import { useRouter } from 'vue-router';
+
+const authStore = useAuthStore();
+const router = useRouter();
+
+const email = ref('');
+const password = ref('');
+const loading = ref(false);
+const message = ref('');
+
+async function handleLogin() {
+  loading.value = true;
+  message.value = '';
+  
+  try {
+    await authStore.login({ email: email.value, password: password.value });
+    router.push('/home');
+  } catch (error) {
+    message.value = (error.response && error.response.data && error.response.data.message) ||
+                    error.message ||
+                    error.toString();
+    loading.value = false;
   }
-};
+}
 </script>
 
 <style scoped>

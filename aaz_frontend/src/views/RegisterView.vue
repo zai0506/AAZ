@@ -2,21 +2,33 @@
   <div class="auth-container">
     <div class="auth-card">
       <h1>註冊</h1>
-      <form @submit.prevent="handleRegister">
+      <form @submit.prevent="handleRegister" v-if="!successful">
         <div class="form-group">
-          <label for="username">使用者名稱</label>
-          <input type="text" id="username" v-model="username" required>
+          <label for="nickname">暱稱</label>
+          <input type="text" id="nickname" v-model="nickname" required>
+        </div>
+        <div class="form-group">
+          <label for="email">電子郵件</label>
+          <input type="email" id="email" v-model="email" required>
         </div>
         <div class="form-group">
           <label for="password">密碼</label>
           <input type="password" id="password" v-model="password" required>
         </div>
-        <div class="form-group">
-          <label for="confirm-password">確認密碼</label>
-          <input type="password" id="confirm-password" v-model="confirmPassword" required>
+        
+        <div v-if="message" class="alert" :class="successful ? 'alert-success' : 'alert-danger'" role="alert">
+          {{ message }}
         </div>
-        <button type="submit" class="btn-submit">註冊</button>
+
+        <button type="submit" class="btn-submit" :disabled="loading">
+          <span v-if="loading" class="spinner-border spinner-border-sm"></span>
+          <span>註冊</span>
+        </button>
       </form>
+      <div v-else class="alert alert-success">
+        {{ message }} <br>
+        即將跳轉至登入頁面...
+      </div>
       <div class="switch-auth">
         <p>已經有帳號了？ <router-link to="/login">登入</router-link></p>
       </div>
@@ -24,29 +36,48 @@
   </div>
 </template>
 
-<script>
-export default {
-  data() {
-    return {
-      username: '',
-      email: '',
-      password: '',
-      confirmPassword: ''
-    };
-  },
-  methods: {
-    handleRegister() {
-      if (this.password !== this.confirmPassword) {
-        alert('密碼不一致！');
-        return;
-      }
-      // 註冊邏輯
-      console.log('Username:', this.username, 'Email:', this.email, 'Password:', this.password);
-      // 註冊成功後導向登入頁
-      this.$router.push('/login');
-    }
+
+<script setup>
+import { ref } from 'vue';
+import { useAuthStore } from '@/stores/auth';
+import { useRouter } from 'vue-router';
+
+const authStore = useAuthStore();
+const router = useRouter();
+
+const nickname = ref('');
+const email = ref('');
+const password = ref('');
+const loading = ref(false);
+const message = ref('');
+const successful = ref(false);
+
+async function handleRegister() {
+  loading.value = true;
+  message.value = '';
+  successful.value = false;
+  
+  try {
+    const data = await authStore.register({
+      nickname: nickname.value,
+      email: email.value,
+      password: password.value
+    });
+    message.value = data.message;
+    successful.value = true;
+    loading.value = false;
+    // Optional: Redirect to login after short delay
+    setTimeout(() => {
+      router.push('/login');
+    }, 2000);
+  } catch (error) {
+    message.value = (error.response && error.response.data && error.response.data.message) ||
+                    error.message ||
+                    error.toString();
+    successful.value = false;
+    loading.value = false;
   }
-};
+}
 </script>
 
 <style scoped>
